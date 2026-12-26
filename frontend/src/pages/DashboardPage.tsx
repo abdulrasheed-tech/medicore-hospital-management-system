@@ -1,107 +1,269 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
-import { canSearchPatients } from '@/lib/patients'
-import { canViewAppointments } from '@/lib/appointments'
-import { canViewEncounters } from '@/lib/encounters'
+import { ApiError } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import PeriodControls from '@/components/PeriodControls'
+import StatusBars from '@/components/StatusBars'
+import FinancialCard from '@/components/FinancialCard'
+import {
+  canViewReports,
+  formatPKR,
+  getDashboard,
+  periodLabel,
+  type Dashboard,
+  type DashboardSection,
+  type FinancialSummary,
+  type PeriodParams,
+} from '@/lib/reports'
 
-/** Placeholder home page. Feature pages (patients, appointments, …)
- * land with their own approved specs; this page only proves the shell. */
-export default function DashboardPage() {
-  const { user, loading } = useAuth()
+/**
+ * Role dashboard (Spec 009, M10-T04). One card per section present
+ * in the API response — an absent section renders nothing, so a
+ * money card can only appear when the backend sent `financial`
+ * (Billing/Admin, DR-02). Counts link to the matching filtered
+ * report; no patient rows are embedded. Fresh on load + manual
+ * Refresh, no timer (DR-07).
+ */
 
-  if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>
+interface SectionMeta {
+  title: string
+  basis: 'now' | 'period' | 'today'
+  emptyText: string
+}
 
+const SECTION_META: Record<string, SectionMeta> = {
+  appointments_today_by_status: { title: "Today's appointments", basis: 'today', emptyText: 'No appointments today.' },
+  my_appointments_today_by_status: { title: 'My appointments today', basis: 'today', emptyText: 'No appointments today.' },
+  registrations_in_period: { title: 'Patient registrations', basis: 'period', emptyText: 'No registrations in this period.' },
+  encounters_in_period_by_status: { title: 'Encounters', basis: 'period', emptyText: 'No encounters in this period.' },
+  my_encounters_in_period_by_status: { title: 'My encounters', basis: 'period', emptyText: 'No encounters in this period.' },
+  lab_pending_now: { title: 'Lab requests pending', basis: 'now', emptyText: 'No lab requests pending.' },
+  lab_queue_now_by_status: { title: 'Lab queue', basis: 'now', emptyText: 'Lab queue is empty.' },
+  lab_completed_in_period: { title: 'Lab requests completed', basis: 'period', emptyText: 'No lab requests completed in this period.' },
+  prescriptions_issued_in_period: { title: 'Prescriptions issued', basis: 'period', emptyText: 'No prescriptions issued in this period.' },
+  invoices_by_status_now: { title: 'Invoices by status', basis: 'now', emptyText: 'No invoices yet.' },
+  unpaid_or_partial_now: { title: 'Unpaid or partially paid invoices', basis: 'now', emptyText: 'No unpaid invoices.' },
+  check_ins_today: { title: 'Check-ins today', basis: 'today', emptyText: 'No check-ins yet today.' },
+  duplicate_reviews_pending_now: { title: 'Duplicate reviews pending', basis: 'now', emptyText: 'No duplicate reviews pending.' },
+  my_draft_encounters_now: { title: 'My draft encounters', basis: 'now', emptyText: 'No draft encounters.' },
+  my_lab_pending_now: { title: 'My lab requests pending', basis: 'now', emptyText: 'No lab requests pending.' },
+}
+
+function reportLink(section: DashboardSection): string | null {
+  if (!section.report) return null
+  const search = new URLSearchParams({ report: section.report })
+  for (const [key, value] of Object.entries(section.filters ?? {})) {
+    search.set(key, value)
+  }
+  return `/reports?${search.toString()}`
+}
+
+function SectionCard({
+  name,
+  section,
+  period,
+}: {
+  name: string
+  section: DashboardSection
+  period: Dashboard['period']
+}) {
+  const meta = SECTION_META[name] ?? {
+    title: name,
+    basis: 'period' as const,
+    emptyText: 'Nothing to show.',
+  }
+  const basisLabel =
+    meta.basis === 'now'
+      ? 'Now'
+      : meta.basis === 'today'
+        ? 'Today'
+        : periodLabel(period)
+  const link = reportLink(section)
+  const isEmpty =
+    (section.count === undefined || section.count === 0) &&
+    (!section.by_status || section.by_status.every((row) => row.count === 0))
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">
-        {user ? `Welcome, ${user.first_name || user.username}` : 'Welcome to MediCore'}
-      </h1>
-      <p className="mt-2 max-w-prose text-sm text-muted-foreground">
-        {user
-          ? `Signed in as ${user.role}. Hospital setup is available — departments, staff and services.`
-          : 'Sign in to access MediCore. Staff accounts are created by an administrator.'}
-      </p>
-      {user && canSearchPatients(user.role) && (
-        <nav aria-label="Patients" className="mt-4">
-          <h2 className="text-sm font-semibold">Patients</h2>
-          <ul className="mt-1 flex flex-col gap-1 text-sm">
-            <li>
-              <Link
-                to="/patients"
-                className="text-primary underline underline-offset-4"
-              >
-                Patient search &amp; registration
-              </Link>
-            </li>
-          </ul>
-        </nav>
+    <section aria-label={meta.title} className="rounded-md border p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-semibold">{meta.title}</h2>
+        <span className="text-xs text-muted-foreground">{basisLabel}</span>
+      </div>
+      {section.count !== undefined && (
+        <p className="mt-2 text-3xl font-semibold tabular-nums">
+          {section.count}
+        </p>
       )}
-      {user && canViewAppointments(user.role) && (
-        <nav aria-label="Appointments" className="mt-4">
-          <h2 className="text-sm font-semibold">Appointments</h2>
-          <ul className="mt-1 flex flex-col gap-1 text-sm">
-            <li>
-              <Link
-                to="/appointments"
-                className="text-primary underline underline-offset-4"
-              >
-                Daily schedule &amp; booking
-              </Link>
-            </li>
-          </ul>
-        </nav>
+      {section.outstanding !== undefined && (
+        <p className="mt-1 text-sm">
+          Outstanding{' '}
+          <span className="font-medium tabular-nums">
+            {formatPKR(section.outstanding)}
+          </span>
+        </p>
       )}
-      {user && canViewEncounters(user.role) && (
-        <nav aria-label="Encounters" className="mt-4">
-          <h2 className="text-sm font-semibold">Encounters</h2>
-          <ul className="mt-1 flex flex-col gap-1 text-sm">
-            <li>
-              <Link
-                to="/encounters"
-                className="text-primary underline underline-offset-4"
-              >
-                Work queue &amp; walk-in encounters
-              </Link>
-            </li>
-          </ul>
-        </nav>
+      {section.by_status && section.by_status.length > 0 && (
+        <div className="mt-3">
+          <StatusBars
+            items={section.by_status.map((row) => ({
+              label: row.status,
+              count: row.count,
+              detail:
+                row.balance !== undefined
+                  ? `balance ${formatPKR(row.balance)}`
+                  : undefined,
+            }))}
+          />
+        </div>
       )}
-      {user && (
-        <nav aria-label="Modules" className="mt-4">
-          <h2 className="text-sm font-semibold">Hospital setup</h2>
-          <ul className="mt-1 flex flex-col gap-1 text-sm">
-            <li>
-              <Link
-                to="/setup/departments"
-                className="text-primary underline underline-offset-4"
-              >
-                Departments
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/setup/staff"
-                className="text-primary underline underline-offset-4"
-              >
-                Staff directory
-              </Link>
-            </li>
-            <li>
-              <Link
-                to="/setup/services"
-                className="text-primary underline underline-offset-4"
-              >
-                Services, categories &amp; visit types
-              </Link>
-            </li>
-          </ul>
-        </nav>
+      {isEmpty && (
+        <p className="mt-2 text-sm text-muted-foreground">{meta.emptyText}</p>
       )}
-      {!user && (
+      {link && (
+        <p className="mt-3 text-sm">
+          <Link to={link} className="text-primary underline underline-offset-4">
+            View report
+          </Link>
+        </p>
+      )}
+    </section>
+  )
+}
+
+export default function DashboardPage() {
+  const { user, loading: authLoading } = useAuth()
+  const [period, setPeriod] = useState<PeriodParams>({ range: 'today' })
+  const [data, setData] = useState<Dashboard | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async (params: PeriodParams) => {
+    if (params.range === 'custom' && (!params.date_from || !params.date_to)) {
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      setData(await getDashboard(params))
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.detail : 'Could not load the dashboard.',
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (user) void load({ range: 'today' })
+  }, [user, load])
+
+  function handlePeriodChange(next: PeriodParams) {
+    setPeriod(next)
+    void load(next)
+  }
+
+  if (authLoading) {
+    return <p className="text-sm text-muted-foreground">Loading…</p>
+  }
+
+  if (!user) {
+    return (
+      <div>
+        <h1 className="text-2xl font-semibold">Welcome to MediCore</h1>
+        <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+          Sign in to access MediCore. Staff accounts are created by an
+          administrator.
+        </p>
         <p className="mt-4 text-sm">
           <Link to="/login" className="text-primary underline underline-offset-4">
             Sign in
           </Link>
+        </p>
+      </div>
+    )
+  }
+
+  const sections = data?.sections ?? {}
+  const financial = sections['financial'] as FinancialSummary | undefined
+  const sectionNames = Object.keys(sections).filter(
+    (name) => name !== 'financial',
+  )
+
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold">
+        Welcome, {user.first_name || user.username}
+      </h1>
+      <p className="mt-2 max-w-prose text-sm text-muted-foreground">
+        Signed in as {user.role}. Figures are computed from hospital records
+        when this page loads; use Refresh for the latest.
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <PeriodControls
+          value={period}
+          onChange={handlePeriodChange}
+          idPrefix="dashboard"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          className="min-h-11"
+          disabled={loading}
+          onClick={() => void load(period)}
+        >
+          Refresh
+        </Button>
+        {canViewReports(user.role) && (
+          <Button variant="ghost" className="min-h-11" asChild>
+            <Link to="/reports">Reports</Link>
+          </Button>
+        )}
+      </div>
+
+      {loading && !data && (
+        <p className="mt-6 text-sm text-muted-foreground">Loading dashboard…</p>
+      )}
+      {error && (
+        <div className="mt-6 rounded-md border p-4" role="alert">
+          <p className="text-sm">{error}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-3 min-h-11"
+            onClick={() => void load(period)}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
+      {data && sectionNames.length === 0 && !financial && (
+        <p className="mt-6 max-w-prose text-sm text-muted-foreground">
+          No dashboard figures are available for your role yet. Your module
+          pages remain available from the navigation above.
+        </p>
+      )}
+
+      {data && (sectionNames.length > 0 || financial) && (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          {sectionNames.map((name) => (
+            <SectionCard
+              key={name}
+              name={name}
+              section={sections[name] as DashboardSection}
+              period={data.period}
+            />
+          ))}
+          {financial && <FinancialCard financial={financial} />}
+        </div>
+      )}
+
+      {data && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Generated {data.generated_at} · Period {periodLabel(data.period)} (
+          {data.period.timezone})
         </p>
       )}
     </div>
