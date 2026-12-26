@@ -10,6 +10,7 @@ import {
   canViewReports,
   formatPKR,
   getDashboard,
+  periodError,
   periodLabel,
   type Dashboard,
   type DashboardSection,
@@ -70,7 +71,13 @@ function SectionCard({
 }) {
   const meta = SECTION_META[name] ?? {
     title: name,
-    basis: 'period' as const,
+    // An unrecognised section still labels its basis honestly:
+    // *_now is a snapshot and *_today is today, never the period.
+    basis: name.endsWith('_now')
+      ? ('now' as const)
+      : name.includes('_today')
+        ? ('today' as const)
+        : ('period' as const),
     emptyText: 'Nothing to show.',
   }
   const basisLabel =
@@ -86,22 +93,29 @@ function SectionCard({
   return (
     <section aria-label={meta.title} className="rounded-md border p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold">{meta.title}</h2>
-        <span className="text-xs text-muted-foreground">{basisLabel}</span>
+        <h2 className="min-w-0 break-words text-sm font-semibold [overflow-wrap:anywhere]">
+          {meta.title}
+        </h2>
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {basisLabel}
+        </span>
       </div>
       {section.count !== undefined && (
         <p className="mt-2 text-3xl font-semibold tabular-nums">
           {section.count}
         </p>
       )}
-      {section.outstanding !== undefined && (
-        <p className="mt-1 text-sm">
-          Outstanding{' '}
-          <span className="font-medium tabular-nums">
-            {formatPKR(section.outstanding)}
-          </span>
-        </p>
-      )}
+      {/* Money renders only on the sections that own it (DR-02):
+          a stray outstanding/balance field elsewhere shows nothing. */}
+      {name === 'unpaid_or_partial_now' &&
+        section.outstanding !== undefined && (
+          <p className="mt-1 text-sm">
+            Outstanding{' '}
+            <span className="font-medium tabular-nums">
+              {formatPKR(section.outstanding)}
+            </span>
+          </p>
+        )}
       {section.by_status && section.by_status.length > 0 && (
         <div className="mt-3">
           <StatusBars
@@ -109,6 +123,7 @@ function SectionCard({
               label: row.status,
               count: row.count,
               detail:
+                name === 'invoices_by_status_now' &&
                 row.balance !== undefined
                   ? `balance ${formatPKR(row.balance)}`
                   : undefined,
@@ -138,7 +153,11 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async (params: PeriodParams) => {
-    if (params.range === 'custom' && (!params.date_from || !params.date_to)) {
+    if (periodError(params)) {
+      // Inline message comes from PeriodControls; do not keep
+      // figures for a different period on screen.
+      setData(null)
+      setError(null)
       return
     }
     setLoading(true)
@@ -146,6 +165,7 @@ export default function DashboardPage() {
     try {
       setData(await getDashboard(params))
     } catch (err) {
+      setData(null)
       setError(
         err instanceof ApiError ? err.detail : 'Could not load the dashboard.',
       )
