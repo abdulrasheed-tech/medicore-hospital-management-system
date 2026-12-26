@@ -6,6 +6,11 @@
 in M10-T02; report registry, money bucketing, API shapes, CSV/audit
 design all pinned there)
 
+**Status**: COMPLETE 2026-12-26 — T03 PR #57, T04 PR #58, T05 PR #59,
+T06 review/converge PR #60; final counts backend 699, frontend 510,
+E2E 15 (baselines 582 / 437 / 13); tagged `M10-v1.0.0` on the T06
+merge commit after post-merge main CI green.
+
 This file follows the per-module task definitions in
 `docs/modules-and-schedule.md`: T03 backend, T04 frontend, T05 tests,
 T06 review + converge + tag. Each task is worked test-first, committed in

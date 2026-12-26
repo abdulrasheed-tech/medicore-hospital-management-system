@@ -447,7 +447,7 @@ No fee is added or shown (OP-01) and no settlement field/date exists
 denied roles generic `403`, unauthenticated `401` on staff endpoints.
 Contract converged in M9-T02; backend implemented in M9-T03 (branch `m9-t03-backend`): responses carry invoice number/status, patient id/MRN/name, `sandbox` flag, reconciled payment/receipt and audit history; webhook answers duplicate/conflict `200`, amount mismatch `400`, unknown reference `404`, unverified `401`.
 
-## 13. `/api/reports/` — Dashboards and reports **[M10]** (Spec 009, approved 2026-12-25 DR-01–DR-09; shapes converged in M10-T02 plan; backend implemented M10-T03 2026-12-26, branch `m10-t03-backend`)
+## 13. `/api/reports/` — Dashboards and reports **[M10]** (Spec 009, approved 2026-12-25 DR-01–DR-09; shapes converged in M10-T02 plan; implemented M10-T03–T05, reviewed M10-T06 2026-12-26, tagged M10-v1.0.0)
 
 Read-only; no write methods (405). Registry-driven, deny-by-default:
 unknown slug `404`, known slug + wrong role generic `403`,
@@ -472,7 +472,9 @@ linked from an `OnlinePayment` row; **cash** = every other (Spec 008
 counter) payment, including counter Card/Easypaisa/JazzCash/Bank
 Transfer. Method alone and `recorded_by IS NULL` are never the test.
 `status` must match the report's exact enum else `400`; `department`
-is Admin-only on `appointments`/`encounters`, else `400`. Exports and
+is Admin-only on `appointments`/`encounters`, else `400`, and takes
+the integer Department PK (that table has no UUID; unknown or
+non-integer → `400` — deviation confirmed in M10-T06). Exports and
 sensitive views (`financial`/`payments`/`invoices`/`refunds`) write
 `report.export` / `report.view` audit events (filters + row count only,
 no identifiers).
