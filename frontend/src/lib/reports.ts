@@ -157,6 +157,25 @@ function query(params: Record<string, string | number | undefined>): string {
   return text ? `?${text}` : ''
 }
 
+/**
+ * Client-side custom-period validation (DR-08/FR-010). The backend
+ * stays authoritative (span cap, field errors); this only catches
+ * the two cases the user can fix inline — missing dates and an end
+ * before the start — so no request is made and no stale figures
+ * are shown for an unusable period. ISO dates compare correctly
+ * as strings.
+ */
+export function periodError(params: PeriodParams): string | null {
+  if (params.range !== 'custom') return null
+  if (!params.date_from || !params.date_to) {
+    return 'Choose both a start date and an end date for a custom period.'
+  }
+  if (params.date_to < params.date_from) {
+    return 'End date must be on or after the start date.'
+  }
+  return null
+}
+
 function periodQuery(params: PeriodParams): Record<string, string | undefined> {
   return {
     range: params.range,
@@ -202,8 +221,28 @@ export function filenameFromDisposition(
   header: string | null,
   fallback: string,
 ): string {
-  const match = header?.match(/filename="?([^";]+)"?/)
-  return match ? match[1] : fallback
+  if (!header) return fallback
+  // RFC 5987 filename* (charset'lang'percent-encoded) wins over the
+  // plain filename when a server or proxy sends both.
+  const star = header.match(/filename\*\s*=\s*[^';]*'[^';]*'([^;]+)/i)
+  const quoted = header.match(/filename\s*=\s*"((?:\\.|[^"\\])*)"/i)
+  const unquoted = header.match(/filename\s*=\s*([^;]+)/i)
+  let name: string | undefined
+  if (star) {
+    try {
+      name = decodeURIComponent(star[1].trim())
+    } catch {
+      name = star[1].trim()
+    }
+  } else if (quoted) {
+    name = quoted[1].replace(/\\(["\\])/g, '$1')
+  } else if (unquoted) {
+    name = unquoted[1].trim().replace(/^"|"$/g, '')
+  }
+  // Never let a header value carry path components into the
+  // download name.
+  name = name?.split(/[\\/]/).pop()?.trim()
+  return name ? name : fallback
 }
 
 /** Download the CSV export for the current filters. The export is
@@ -213,6 +252,8 @@ export async function exportReportCsv(
   slug: string,
   filters: ReportFilters,
 ): Promise<void> {
+  const invalid = periodError(filters)
+  if (invalid) throw new ApiError(400, invalid)
   const path = `/api/reports/${slug}/export/${query({
     ...periodQuery(filters),
     status: filters.status,

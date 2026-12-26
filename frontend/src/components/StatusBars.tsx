@@ -18,8 +18,10 @@ export default function StatusBars({ items }: { items: StatusBarItem[] }) {
       {items.map((item) => (
         <li key={item.label}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span>{item.label}</span>
-            <span className="font-medium tabular-nums">
+            <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+              {item.label}
+            </span>
+            <span className="shrink-0 font-medium tabular-nums">
               {item.count}
               {item.detail ? (
                 <span className="ml-2 font-normal text-muted-foreground">

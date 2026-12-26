@@ -318,7 +318,13 @@ def totals_for(definition, user, qs, period):
         return {"count": count, "by_status": _by_status(qs, definition.status_enum)}
     if slug == "prescriptions":
         start, end = period.dt_bounds()
-        issued = qs.filter(
+        # Issued is a separate finalised_at-basis figure (plan.md):
+        # derive it from the scoped queryset, not ``qs`` — ``qs`` is
+        # already filtered on created_at (and any status filter), so
+        # filtering it again would drop prescriptions created before
+        # the period but finalised in it and disagree with the
+        # dashboard's prescriptions_issued_in_period.
+        issued = scoped_queryset(slug, user).filter(
             status=Prescription.Status.FINALIZED,
             finalised_at__gte=start,
             finalised_at__lt=end,
@@ -646,7 +652,10 @@ _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 
 def _guard_cell(value):
     text = "" if value is None else str(value)
-    if text[:1] in _FORMULA_STARTS:
+    # Spreadsheets ignore leading whitespace before a formula, so
+    # "  =cmd" / " \t+cmd" must be guarded too, not just "=cmd".
+    stripped = text.lstrip(" \t\r\n")
+    if text[:1] in _FORMULA_STARTS or stripped[:1] in ("=", "+", "-", "@"):
         return "'" + text
     return text
 

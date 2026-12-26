@@ -18,6 +18,7 @@ import {
   getReport,
   isAdminRole,
   listReports,
+  periodError,
   periodLabel,
   routeLabel,
   type FinancialSummary,
@@ -55,6 +56,13 @@ export default function ReportsPage() {
   const [slug, setSlug] = useState<string>(searchParams.get('report') ?? '')
   const [period, setPeriod] = useState<PeriodParams>(() => {
     const range = searchParams.get('range')
+    if (range === 'custom') {
+      return {
+        range,
+        date_from: searchParams.get('date_from') ?? undefined,
+        date_to: searchParams.get('date_to') ?? undefined,
+      }
+    }
     return {
       range:
         range === 'today' || range === '7d' || range === '30d'
@@ -134,7 +142,12 @@ export default function ReportsPage() {
 
   const load = useCallback(async () => {
     if (!def) return
-    if (period.range === 'custom' && (!period.date_from || !period.date_to)) {
+    if (periodError(period)) {
+      // Inline message comes from PeriodControls; never keep a
+      // stale report on screen for an unusable period.
+      setDetail(null)
+      setFinancial(null)
+      setError(null)
       return
     }
     setLoading(true)
@@ -148,6 +161,9 @@ export default function ReportsPage() {
         setFinancial(null)
       }
     } catch (err) {
+      // No partial/stale report beside a server error (FR-010).
+      setDetail(null)
+      setFinancial(null)
       setError(
         err instanceof ApiError ? err.detail : 'Could not load this report.',
       )
@@ -333,7 +349,7 @@ export default function ReportsPage() {
             type="button"
             variant="outline"
             className="min-h-11"
-            disabled={exporting}
+            disabled={exporting || periodError(period) !== null}
             onClick={() => void handleExport()}
           >
             Export CSV
@@ -527,7 +543,7 @@ export default function ReportsPage() {
                         <th
                           key={column.key}
                           scope="col"
-                          className="px-3 py-2 font-semibold"
+                          className="break-words px-3 py-2 font-semibold [overflow-wrap:anywhere]"
                         >
                           {column.label}
                         </th>
@@ -538,7 +554,10 @@ export default function ReportsPage() {
                     {detail.results.map((row, index) => (
                       <tr key={index} className="border-b last:border-0">
                         {columns.map((column) => (
-                          <td key={column.key} className="px-3 py-2">
+                          <td
+                            key={column.key}
+                            className="break-words px-3 py-2 [overflow-wrap:anywhere]"
+                          >
                             {cellText(def.slug, column.key, row[column.key])}
                           </td>
                         ))}
