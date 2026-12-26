@@ -7,14 +7,15 @@ to follow per task)
 
 **Updated**: 2026-12-25 (M10-T01 spec update)
 
-**Status**: APPROVED 2026-12-25 — owner approved decisions DR-01–DR-09
+**Status**: APPROVED 2026-12-25, IMPLEMENTED — M10 complete 2026-12-26 (T03–T06, PRs #57–#60; backend 699, frontend 510, E2E 15; tagged M10-v1.0.0 on the T06 merge commit). Owner approved decisions DR-01–DR-09
 as proposed, resolving OQ-009-1–OQ-009-8 (recorded in Decisions below).
 **Committed module M10.** Dashboard and operational reports were a P1
 Candidate in the Master Plan (§4.2, §6 M10); M1–M9 are now built and
 tagged (M8 Billing and M9 Online Payments complete, M9-v1.0.0
 2026-12-24), so every source module this spec summarises exists. This
-spec is now an implementation instruction for M10 (Master Plan §4.4
-Scope Control Rule): plan and tasks first (M10-T02) before any coding.
+spec was the implementation instruction for M10 (Master Plan §4.4
+Scope Control Rule): plan and tasks first (M10-T02), then T03 backend,
+T04 frontend, T05 tests/E2E, T06 review/converge — all merged.
 
 The 2026-11-22 draft predated M8 Billing and M9 Online Payments: it
 called billing "M09", conditioned financial metrics on billing being

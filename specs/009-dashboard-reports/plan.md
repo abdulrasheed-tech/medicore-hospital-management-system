@@ -8,8 +8,11 @@ in M10-T02. This plan replaces the 2026-11-22 draft (which predated M8
 Billing and M9 Online Payments, proposed a `ReportExport` model, and left
 the report list and export format open — all closed by DR-01–DR-09).
 Implementation tasks are in [tasks.md](./tasks.md): T03 backend, T04
-frontend, T05 tests/E2E, T06 review + tag `M10-v1.0.0`. No coding before
-this plan merges (Master Plan §4.4).
+frontend, T05 tests/E2E, T06 review + tag `M10-v1.0.0` — all complete
+2026-12-26; judgement calls below confirmed in the T06 review
+(department filter takes the integer Department PK, the table having
+no UUID; lab-completed/online-failed `updated_at` proxies and
+prescriptions `created_at` basis stand as documented limitations).
 
 Baselines at M10-T02 (main `78d6378`, PR #55 merged, post-merge main CI
 green, fork synced): backend 582 passed, frontend 437 passed + build
