@@ -28,9 +28,11 @@ export default function Layout() {
             MediCore
           </Link>
           <nav aria-label="Main" className="flex max-w-full items-center gap-1 overflow-x-auto">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/">Dashboard</Link>
-            </Button>
+            {user && (
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/">Dashboard</Link>
+              </Button>
+            )}
             {user && canSearchPatients(user.role) && (
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/patients">Patients</Link>
