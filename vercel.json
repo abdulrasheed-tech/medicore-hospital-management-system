@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "cd frontend && npm ci",
-  "buildCommand": "cd frontend && npm run build && cd ../backend && python3 -m pip install --break-system-packages -q -r requirements-prod.txt && python3 manage.py collectstatic --noinput && python3 manage.py migrate --noinput && python3 manage.py seed_demo_data",
+  "buildCommand": "cd frontend && npm run build && cd ../backend && python3 -m pip install --break-system-packages -q -r requirements-prod.txt && python3 manage.py collectstatic --noinput && python3 manage.py migrate --noinput",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
@@ -12,9 +12,9 @@
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index.py" },
-    { "source": "/admin/:path*", "destination": "/api/index.py" },
-    { "source": "/static/:path*", "destination": "/api/index.py" },
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/admin/:path*", "destination": "/api/index" },
+    { "source": "/static/:path*", "destination": "/api/index" },
     { "source": "/((?!api/|admin/|static/).*)", "destination": "/index.html" }
   ]
 }
