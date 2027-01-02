@@ -12,9 +12,9 @@
     }
   },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index" },
-    { "source": "/admin/:path*", "destination": "/api/index" },
-    { "source": "/static/:path*", "destination": "/api/index" },
+    { "source": "/api/:path*", "destination": "/api/index?__path=/api/:path*" },
+    { "source": "/admin/:path*", "destination": "/api/index?__path=/admin/:path*" },
+    { "source": "/static/:path*", "destination": "/api/index?__path=/static/:path*" },
     { "source": "/((?!api/|admin/|static/).*)", "destination": "/index.html" }
   ]
 }
