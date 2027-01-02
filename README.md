@@ -4,7 +4,12 @@ Final-year academic project: a web-based Hospital Management System
 for a single hospital, built spec-first (Spec-Driven Development),
 module by module M0–M11. Modules M1–M11 are complete and tagged
 (`M1-v1.0.0` … `M11-v1.0.0`, plus whole-system `v1.0.0` on the
-M11 release commit). Vercel deployment (M11-T07) follows the tag.
+M11 release commit). Live demo (M11-T07, deployed 2027-01-02):
+https://medicore-hospital-management-system-eosin.vercel.app/ —
+public landing page at the root, staff sign-in at `/login`,
+synthetic seeded data only. There is no viva for this project
+(owner, 2027-01-02); this repository plus the live demo are the
+final deliverable.
 
 > **Honest note:** academic prototype, synthetic patient data only.
 > Not a certified clinical system or production hospital platform.

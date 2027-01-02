@@ -194,3 +194,36 @@ policy-blocked (403) in this VM, recorded not hidden. Postgres
 perf re-time: not run (no Postgres in VM; SQLite medians stand,
 disclosed). Remaining owner-only: live Neon/Vercel deploy + env,
 viva date, report draft, Master Plan sections 19-23.
+
+## Final close-out — hosted deployment + landing page (2027-01-02)
+
+Owner decisions: deploy MediCore live; then "there will be no
+viva for this project, complete this project fully"
+(2027-01-02). Viva date, report draft and Master Plan
+§§19–23 are closed as not applicable / not supplied — see
+report-alignment-checklist.md.
+
+- Neon Postgres (free) + Vercel Hobby project created;
+  environment variables set in Vercel only (names in
+  deployment-guide §8.1; no secret values in repo or chat).
+- Build fixes verified live: pip `--break-system-packages`,
+  correct production settings module, legacy `routes` with
+  WSGI path restoration (rewrites did not route to Django),
+  migrations in build, one-time seed against the empty
+  database then removed from the build command.
+- Public landing page at the root for signed-out visitors
+  (sign-in CTA to `/login`); signed-in staff still land on
+  their role dashboard. Verified at 1280px and 390px, no
+  horizontal overflow.
+- Live verification 2027-01-02:
+  https://medicore-hospital-management-system-eosin.vercel.app/
+  root 200 with landing headline in the served bundle,
+  `/login` 200, `GET /api/health/` 200 status ok, and all
+  seven seeded role logins (Admin, Doctor, Nurse,
+  Receptionist, Lab Technician, Pharmacist, Billing) signed
+  in and out successfully against seeded synthetic data.
+- Remaining owner housekeeping (not blocking): delete the
+  unused standalone Neon project `medicore` (connected
+  database is the marketplace Neon project); confirm the
+  origin environment variables name the `-eosin` hostname
+  exactly (deployment-guide §8.2 step 5).
