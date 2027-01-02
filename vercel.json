@@ -11,14 +11,11 @@
       "includeFiles": "backend/**"
     }
   },
-  "rewrites": {
-    "beforeFiles": [
-      { "source": "/api/:path*", "destination": "/api/index?__path=/api/:path*" },
-      { "source": "/admin/:path*", "destination": "/api/index?__path=/admin/:path*" },
-      { "source": "/static/:path*", "destination": "/api/index?__path=/static/:path*" }
-    ],
-    "afterFiles": [
-      { "source": "/((?!api/|admin/|static/).*)", "destination": "/index.html" }
-    ]
-  }
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/index?__path=/api/$1" },
+    { "src": "/admin/(.*)", "dest": "/api/index?__path=/admin/$1" },
+    { "src": "/static/(.*)", "dest": "/api/index?__path=/static/$1" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
 }
