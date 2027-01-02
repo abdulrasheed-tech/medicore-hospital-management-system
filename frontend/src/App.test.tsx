@@ -49,11 +49,16 @@ describe('App routes', () => {
     mockAuth = { user: null, loading: false }
   })
 
-  it('redirects an unsigned-in visitor from the dashboard to sign-in', () => {
+  it('shows the public landing page to an unsigned-in visitor', () => {
     renderApp('/')
     expect(
-      screen.getByRole('heading', { name: 'Sign in to MediCore' }),
+      screen.getByRole('heading', {
+        name: 'One record from registration to billing.',
+      }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: /Sign in to MediCore/ }),
+    ).toHaveAttribute('href', '/login')
   })
 
   it('shows the dashboard to a signed-in user', () => {

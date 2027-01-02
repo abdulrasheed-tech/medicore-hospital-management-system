@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from '@/context/AuthContext'
 import Layout from '@/components/Layout'
 import DashboardPage from '@/pages/DashboardPage'
+import LandingPage from '@/pages/LandingPage'
 import LoginPage from '@/pages/LoginPage'
 import ChangePasswordPage from '@/pages/ChangePasswordPage'
 import DepartmentsPage from '@/pages/setup/DepartmentsPage'
@@ -60,6 +61,18 @@ function PublicOnly({ children }: { children: ReactElement }) {
   return children
 }
 
+/** Root: signed-out visitors get the public landing page, signed-in
+ * staff get their dashboard. */
+function RootPage() {
+  const { user, loading } = useAuth()
+  if (loading) return <Loading />
+  if (!user) return <LandingPage />
+  if (user.must_change_password) {
+    return <Navigate to="/change-password" replace />
+  }
+  return <DashboardPage />
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -76,8 +89,8 @@ export default function App() {
           <Route element={<RequireSignedIn />}>
             <Route path="change-password" element={<ChangePasswordPage />} />
           </Route>
+          <Route index element={<RootPage />} />
           <Route element={<RequireAuth />}>
-            <Route index element={<DashboardPage />} />
             <Route path="patients" element={<PatientsPage />} />
             <Route path="patients/:id" element={<PatientProfilePage />} />
             <Route path="appointments" element={<AppointmentsPage />} />
