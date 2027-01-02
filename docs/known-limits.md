@@ -25,10 +25,12 @@ medical-record service without further validation and review.
   2027-01-01 close-out: wrapping rows, scrollable tables).
 - npm audit could not run in the verification VM (policy-blocked);
   pip-audit ran and Django/DRF were upgraded (T04).
-- Hosted demo (M11-T07): Vercel serverless + Neon code is in the
-  repo (spike), synthetic data only, Hobby tier; live deployment
-  still needs the owner's Neon/Vercel environment values, and the
-  fallback gate applies before any viva depends on the URL. Cold
-  starts are expected on serverless; local runbook stays backup.
+- Hosted demo (M11-T07): live since 2027-01-02 on Vercel
+  serverless + Neon Postgres (Hobby/free tiers), synthetic data
+  only, at
+  https://medicore-hospital-management-system-eosin.vercel.app/.
+  Cold starts are expected on serverless; the local runbook
+  stays the backup. Demo credentials are operator-held, never
+  committed; rotate them if the demo is ever repurposed.
 - National-ID encryption keys must be backed up with the database
   backup pairing; losing them makes stored CNICs unreadable.
